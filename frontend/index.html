@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Faculty Course Management Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+
+            <div class="brand">
+                <h2>Faculty Portal</h2>
+                <p>Academic Workspace</p>
+            </div>
+
+            <nav class="navigation">
+                <button class="nav-btn active" data-page="dashboard">
+                    Dashboard
+                </button>
+
+                <button class="nav-btn" data-page="courses">
+                    Courses
+                </button>
+
+                <button class="nav-btn" data-page="assignments">
+                    Assignments
+                </button>
+
+                <button class="nav-btn" data-page="resources">
+                    Resources
+                </button>
+
+                <button class="nav-btn" data-page="health">
+                    System Health
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                NeST DevOps Internship
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="header">
+                <div>
+                    <h1 id="page-title">Faculty Dashboard</h1>
+                    <p>Faculty Course Management Portal</p>
+                </div>
+
+                <span class="profile">Faculty</span>
+            </header>
+
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="page active-page">
+
+                <div class="welcome-banner">
+                    <h2>Welcome to your academic workspace</h2>
+                    <p>
+                        Manage courses, assignments and learning
+                        resources from a single platform.
+                    </p>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card blue">
+                        <h2 id="course-count">0</h2>
+                        <p>Total Courses</p>
+                    </div>
+
+                    <div class="stat-card purple">
+                        <h2 id="assignment-count">0</h2>
+                        <p>Assignments</p>
+                    </div>
+
+                    <div class="stat-card green">
+                        <h2 id="resource-count">0</h2>
+                        <p>Learning Resources</p>
+                    </div>
+
+                </div>
+
+                <h2 class="section-title">My Courses</h2>
+
+                <div id="dashboard-courses" class="course-grid">
+                </div>
+
+            </section>
+
+            <!-- Courses Section -->
+            <section id="courses" class="page">
+
+                <h2 class="section-title">All Courses</h2>
+
+                <input
+                    type="search"
+                    id="course-search"
+                    class="search-box"
+                    placeholder="Search courses..."
+                    aria-label="Search courses"
+                >
+
+                <div id="course-list" class="course-grid">
+                </div>
+
+            </section>
+
+            <!-- Assignments Section -->
+            <section id="assignments" class="page">
+
+                <h2 class="section-title">Course Assignments</h2>
+
+                <div id="assignment-list" class="item-list">
+                </div>
+
+            </section>
+
+            <!-- Resources Section -->
+            <section id="resources" class="page">
+
+                <h2 class="section-title">Learning Resources</h2>
+
+                <div id="resource-list" class="item-list">
+                </div>
+
+            </section>
+
+            <!-- System Health Section -->
+            <section id="health" class="page">
+
+                <h2 class="section-title">System Health Monitoring</h2>
+
+                <div class="health-card">
+
+                    <div class="health-row">
+                        <span>Frontend Status</span>
+                        <span class="status online">Running</span>
+                    </div>
+
+                    <div class="health-row">
+                        <span>Backend API</span>
+                        <span id="backend-status" class="status pending">
+                            Not connected
+                        </span>
+                    </div>
+
+                    <div class="health-row">
+                        <span>Cloud Deployment</span>
+                        <span class="status pending">
+                            Pending verification
+                        </span>
+                    </div>
+
+                    <button id="health-check" class="primary-btn">
+                        Check Backend Status
+                    </button>
+
+                    <p id="health-message" role="status"></p>
+
+                </div>
+
+            </section>
+
+            <footer>
+                Faculty Course Management Portal |
+                NeST DevOps Internship Project
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
