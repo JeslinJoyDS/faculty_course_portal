@@ -159,7 +159,7 @@ The application has been tested for:
 - [x] Frontend development
 - [x] Backend development
 - [x] Frontend and backend integration
-- [ ] GitHub repository setup
+- [x] GitHub repository setup
 - [ ] Docker containerization
 - [ ] AWS configuration
 - [ ] Cloud deployment
