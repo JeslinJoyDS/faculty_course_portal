@@ -38,6 +38,10 @@ monitoring and troubleshooting.
 - API error handling
 
 ## Technology Stack
+- Docker
+- Docker Compose
+- Nginx
+- Gunicorn
 
 ### Frontend
 
@@ -153,6 +157,66 @@ The application has been tested for:
 - Backend failure detection
 - Service recovery
 
+## Docker Containerization
+
+The Faculty Course Management Portal is containerized
+using separate frontend and backend Docker images.
+
+### Docker Architecture
+
+- Frontend: Nginx Alpine
+- Backend: Python 3.12, Flask and Gunicorn
+- Orchestration: Docker Compose
+- Networking: Docker bridge network
+- API communication: Nginx reverse proxy
+- Monitoring: Docker health checks
+
+### Build Docker Images
+
+    docker compose build
+
+### Start the Application
+
+    docker compose up -d
+
+### Verify Container Status
+
+    docker compose ps
+
+### Application URLs
+
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:8081 |
+| Backend | http://localhost:5000 |
+| Health API | http://localhost:8081/api/health |
+| Courses API | http://localhost:8081/api/courses |
+| Statistics API | http://localhost:8081/api/stats |
+
+### View Container Logs
+
+    docker compose logs backend
+    docker compose logs frontend
+
+### Stop the Application
+
+    docker compose down
+
+### Rebuild the Application
+
+    docker compose up -d --build
+
+### Docker Networking
+
+Both containers communicate through a custom Docker
+bridge network. Nginx forwards API requests to the
+backend using Docker service-name resolution.
+
+The application currently uses local-only port
+bindings. AWS cloud deployment will be implemented
+in the next phase.
+
+
 ## Project Status
 
 - [x] Environment setup
@@ -160,7 +224,7 @@ The application has been tested for:
 - [x] Backend development
 - [x] Frontend and backend integration
 - [x] GitHub repository setup
-- [ ] Docker containerization
+- [x] Docker containerization
 - [ ] AWS configuration
 - [ ] Cloud deployment
 - [ ] CI/CD pipeline
