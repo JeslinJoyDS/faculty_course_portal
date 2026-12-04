@@ -1,25 +1,27 @@
-# Python virtual environments
-.venv/
-venv/
-
-# Python cache files
+# Python
 __pycache__/
 *.pyc
 *.pyo
+.venv/
+venv/
 
-# Environment variables and secrets
+# Environment variables
 .env
 .env.*
-!.env.example
+
+# Credentials and private keys
 *.pem
 *.key
+.aws/
+aws-keys/
+credentials
 
-# IDE settings
+# IDE
 .vscode/
 
-# Operating system files
+# Logs
+*.log
+
+# Operating system
 .DS_Store
 Thumbs.db
-
-# Log files
-*.log
