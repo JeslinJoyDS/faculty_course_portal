@@ -1,6 +1,6 @@
 # Submission Details — Faculty Course Management Portal
 
-Every value below was checked on 2026-12-04 (times are IST).
+Every value below was re-checked on 2026-12-04 at 20:20 IST.
 
 | Item | Value | Verified? |
 |---|---|---|
@@ -9,25 +9,27 @@ Every value below was checked on 2026-12-04 (times are IST).
 | Frontend URL | http://3.27.254.148/ | ✅ HTTP 200 from outside AWS |
 | Backend API URL | http://3.27.254.148/api/health (all API routes are under `/api/`) | ✅ `"status": "healthy"` |
 | CI/CD Pipeline Status | **Passing**: CI → GHCR publish → EC2 deploy (workflow badge "passing") | ✅ |
-| Successful workflow run | https://github.com/JeslinJoyDS/faculty_course_portal/actions/runs/47319105262 (attempt 2, after the security-group fix) | ✅ |
+| Successful workflow run | https://github.com/JeslinJoyDS/faculty_course_portal/actions/runs/47321410742 (CI, Publish and Deploy jobs all succeeded) | ✅ |
 | Workflow file | https://github.com/JeslinJoyDS/faculty_course_portal/blob/main/.github/workflows/ci-cd.yml | ✅ |
-| Deployed commit SHA | `a140872e60af4b1720ea1b65618fe2a9d9d63e6e` | ✅ Reported by the live `/api/health` |
-| Frontend GHCR image | `ghcr.io/jeslinjoyds/faculty-course-portal-frontend:a140872e60af4b1720ea1b65618fe2a9d9d63e6e` (also `:latest`), digest `sha256:512e12c73394b462e6dc74fcab99d436f707bbb0690ec4d8739236c5945ce25f` | ✅ Public; `latest` = same digest |
-| Backend GHCR image | `ghcr.io/jeslinjoyds/faculty-course-portal-backend:a140872e60af4b1720ea1b65618fe2a9d9d63e6e` (also `:latest`), digest `sha256:eb76b229cf0e358fde63f0378643cee9d3f5557336e5c4abfede2e4a0542fe59` | ✅ Public; `latest` = same digest |
+| Deployed commit SHA | `a378bac6127e37f1da1e6e9d1d101934c8c18de7` | ✅ Reported by the live `/api/health` and by the running container image tags |
+| Frontend GHCR image | `ghcr.io/jeslinjoyds/faculty-course-portal-frontend:a378bac6127e37f1da1e6e9d1d101934c8c18de7` (also `:latest`), digest `sha256:a4a5cc45b497ff21c2e1dea3c24fac5988f617d6025c7fb91b991eb65cdbc7a5` | ✅ Public; `latest` = same digest |
+| Backend GHCR image | `ghcr.io/jeslinjoyds/faculty-course-portal-backend:a378bac6127e37f1da1e6e9d1d101934c8c18de7` (also `:latest`), digest `sha256:c2affb8d2e252ac51840d77d23d73c510735e10c4e2001a38c2aaba4cc0572c0` | ✅ Public; `latest` = same digest |
 | Package pages | https://github.com/JeslinJoyDS?tab=packages | ✅ |
 
-> Every push to `main` runs the pipeline again and redeploys. After this document is committed, the live `/api/health` shows the newest commit on `main`. That commit contains only documentation changes on top of `a140872`.
+> Every push to `main` runs the pipeline again and redeploys. The commit that updates this document is marked `[skip ci]`, so it does not redeploy. The live site stays on `a378bac`, which is the last commit that changed code or deployment files. The earlier run [47319105262](https://github.com/JeslinJoyDS/faculty_course_portal/actions/runs/47319105262), which deployed `a140872`, also succeeded. `a378bac` added only documentation on top of `a140872`.
 
 ## Final verification results (EC2, from outside AWS)
 
-`python scripts/smoke_test.py http://3.27.254.148 --expect-commit a140872e… --read-only` → **11/11 passed**
+`python scripts/smoke_test.py http://3.27.254.148 --expect-commit a378bac6… --read-only` → **11/11 passed**
 
 | Check | Result |
 |---|---|
 | Frontend page loads (`GET /`) | ✅ HTTP 200 |
 | Static files (`/style.css`, `/script.js`) | ✅ HTTP 200 |
 | Backend health through the Nginx proxy | ✅ HTTP 200, version 1.1.0, environment `production` |
-| Deployed commit matches the pipeline commit | ✅ `a140872…` |
+| Deployed commit matches the pipeline commit | ✅ `a378bac…` |
+| Containers on EC2 (`docker ps`) | ✅ `faculty-frontend` and `faculty-backend` both `Up (healthy)`, running the `a378bac` GHCR images; backend port 5000 is not published to the host |
+| Running images match GHCR | ✅ Same tags as above; `latest` has the same digest as `a378bac` |
 | Dashboard statistics | ✅ 4 courses, 4 assignments (Draft 1, Published 2, Closed 1, 1 overdue), 4 resources |
 | `GET /api/courses`, `/api/assignments`, `/api/resources`, `/api/activities` | ✅ HTTP 200 |
 | Deadline timezone consistent | ✅ Asia/Kolkata |
@@ -60,6 +62,7 @@ Every value below was checked on 2026-12-04 (times are IST).
 
 ## Final submission checklist
 
+- [ ] In GitHub **Actions**, delete the old runs for commits `40cd20f`, `3979de8` and `5d27a7c` (run IDs 47317971657, 47312598980, 47311667330).
 - [ ] Wait a few hours for GitHub to refresh the repository's Contributors box, and check it before submitting.
 - [ ] Open the frontend and backend URLs in a private browser window to confirm they work.
 - [ ] Capture the screenshots listed above.
