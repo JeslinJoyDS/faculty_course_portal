@@ -16,9 +16,9 @@ Legend: ✅ done and verified · 🟡 implemented, not yet verified · ⏳ pendi
 | 8. Documentation | ✅ | README, DEPLOYMENT_GUIDE, TESTING_REPORT, SUBMISSION_DETAILS, PROJECT_PLAN, PROGRESS |
 | 9. Timezone fix (Asia/Kolkata default) | ✅ | Backend is the single source of "today"; 9 new tests |
 | 10. GitHub Actions workflow | ✅ created and linted | `.github/workflows/ci-cd.yml`: ci → publish → deploy (gated) |
-| 11. GitHub push | 🟡 | Approved by the user; see the log below for the actual result |
-| 12. CI run on GitHub + GHCR publishing | 🟡 | See the log below; only marked ✅ once seen on GitHub |
-| 13. GHCR package visibility → public | ⛔ | Manual step for the user after the first publish (DEPLOYMENT_GUIDE §4) |
+| 11. GitHub push | ✅ | 5 commits pushed to `main` (5c4d3b5..5d27a7c), normal push, no force |
+| 12. CI run on GitHub + GHCR publishing | ✅ | Workflow badge "passing" for 5d27a7c; both images in GHCR with SHA + latest tags |
+| 13. GHCR package visibility → public | ✅ | Both images pull anonymously; please also confirm in the package settings (DEPLOYMENT_GUIDE §4) |
 | 14. EC2 deployment approach (SSM vs SSH) | ⛔ | User decision; port 22 not opened without approval |
 | 15. AWS EC2 deployment | ⛔ | Waiting for EC2 details and approval; deploy job gated by `DEPLOY_ENABLED` |
 
@@ -43,9 +43,14 @@ Legend: ✅ done and verified · 🟡 implemented, not yet verified · ⏳ pendi
 - **2026-12-04: CI/CD prepared:** `.github/workflows/ci-cd.yml`, `scripts/deploy.sh`, smoke test `--read-only` mode, image names finalised, DEPLOYMENT_GUIDE.md written.
 - **2026-12-04: Local verification, round 2:** 55/55 tests (Python 3.10 and 3.12); actionlint and shellcheck clean; CI rehearsal with the production Compose file 22/22; read-only mode 11/11; wrong-commit negative test fails correctly; backend port 5000 not published; browser test 21/21.
 
+- **2026-12-04: GitHub:** repository confirmed public. Five commits pushed: `9f565f7` backend, `72b702f` frontend, `c0f515f` Docker, `9a25a02` CI/CD, `5d27a7c` docs. (A first local attempt mixed files between commits; it was undone with `git reset --mixed origin/main` before anything was pushed, then recommitted with verified file lists.)
+- **2026-12-04: CI/CD run for 5d27a7c:** workflow badge changed from "no status" to **passing** at 15:30. Job-level details couldn't be read from the API (anonymous rate limit on this network); the deploy job is gated and was not executed.
+- **2026-12-04: GHCR verified independently:** `docker pull` (not logged in) of both `…:5d27a7cf…` images worked; the `org.opencontainers.image.revision` label equals the commit; the `latest` digest equals the SHA-tag digest; backend `sha256:3af1c173…`, frontend `sha256:ca109e69…`.
+- **2026-12-04: deploy.sh rehearsal on this PC with the published images:** pulled, started, both containers healthy, tag recorded; smoke test 22/22 and read-only 11/11 with `--expect-commit 5d27a7c…`.
+
 ## Open items / next steps
 
-1. After the first successful publish: make both GHCR packages **public** (DEPLOYMENT_GUIDE §4).
+1. Confirm in GitHub that both packages show **Public** (they already pull without login).
 2. Decide the EC2 deployment approach (DEPLOYMENT_GUIDE §5) and provide the EC2 OS and access details.
 3. Prepare EC2 (Docker, deploy user, key, security group), add the 4 secrets, set `DEPLOY_ENABLED=true` after approval.
 4. First deployment, external verification, then fill in SUBMISSION_DETAILS.md.

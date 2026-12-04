@@ -190,12 +190,25 @@ Not run locally: `scripts/deploy.sh` against a real server (it pulls from GHCR; 
 
 ---
 
+## 11. GitHub Actions and GHCR verification
+
+| Test | How | Actual result |
+|---|---|---|
+| Pipeline run for commit `5d27a7c` | Public workflow status badge, checked every 30 s | ✅ "no status" → **"passing"** at 15:30:46 (2026-12-04) |
+| Deploy job | Gated by `DEPLOY_ENABLED` (not set) | ⏳ **Not executed**: by design, pending EC2 setup and approval |
+| Backend image in GHCR | `docker pull ghcr.io/jeslinjoyds/faculty-course-portal-backend:5d27a7cf…` **without login** | ✅ Pulled; revision label `5d27a7cf…`; digest `sha256:3af1c173…` |
+| Frontend image in GHCR | same for `…-frontend` | ✅ Pulled; revision label `5d27a7cf…`; digest `sha256:ca109e69…` |
+| `latest` tag | `docker buildx imagetools inspect …:latest` | ✅ Same digest as the SHA tag for both images |
+| Package visibility | Anonymous pull | ✅ Public |
+| Published images run correctly | `scripts/deploy.sh 5d27a7cf…` on this PC (production Compose) | ✅ Both containers healthy; deploy script exit 0; smoke test **22/22**; read-only **11/11** with `--expect-commit` |
+
+Limitation of this check: the GitHub REST API was rate-limited for this network's public IP, so per-job logs were not read from here. They can be viewed on the Actions page.
+
 ## Pending (not yet tested — needs later phases)
 
 | Test | Phase | Status |
 |---|---|---|
-| GitHub Actions pipeline run | CI/CD | See PROGRESS.md / SUBMISSION_DETAILS.md for the actual run result |
-| Images present in GHCR | CI/CD | See SUBMISSION_DETAILS.md |
+| Deploy job on GitHub Actions | EC2 | ⏳ Pending |
 | `docker-compose.prod.yml` pulling GHCR images on EC2 | EC2 | ⏳ Pending (file validated and rehearsed with local images) |
 | EC2 deployment and public URL access | EC2 | ⏳ Pending |
 | Smoke test against the EC2 public IP | EC2 | ⏳ Pending |

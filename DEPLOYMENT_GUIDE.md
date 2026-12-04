@@ -112,7 +112,9 @@ Rules:
 
 ### Make the packages public (one time, after the first publish)
 
-New GHCR packages are **private** by default. Evaluators, and EC2 without logging in, can only pull public images. The images contain only application code and fictional sample data, with no secrets, so it is safe to make them public.
+> Status 2026-12-04: both packages could already be pulled **without logging in** after the first publish, so they are public. Still open the settings page once to confirm.
+
+New GHCR packages are often **private** by default. Evaluators, and EC2 without logging in, can only pull public images. The images contain only application code and fictional sample data, with no secrets, so it is safe to make them public.
 
 🌐 For **each** of the two packages: open the package → **Package settings** (bottom right) → **Danger Zone → Change visibility → Public** → type the package name to confirm.
 
