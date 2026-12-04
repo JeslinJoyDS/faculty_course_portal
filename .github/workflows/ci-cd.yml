@@ -264,7 +264,7 @@ jobs:
 
       - name: Show container status on failure
         if: failure()
-        run: ssh ec2 'docker compose -f ~/faculty-portal/docker-compose.prod.yml ps; docker compose -f ~/faculty-portal/docker-compose.prod.yml logs --no-color --tail 100' || true
+        run: ssh ec2 'docker compose -p faculty-portal -f ~/faculty-portal/docker-compose.prod.yml ps; docker compose -p faculty-portal -f ~/faculty-portal/docker-compose.prod.yml logs --no-color --tail 100' || true
 
       - name: Remove SSH key from the runner
         if: always()

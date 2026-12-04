@@ -31,8 +31,9 @@ COMPOSE_FILE="$APP_DIR/docker-compose.prod.yml"
 export IMAGE_TAG="$TAG"
 export GHCR_OWNER="${GHCR_OWNER:-jeslinjoyds}"
 
+# Fixed project name, so every deployment updates the same containers.
 compose() {
-    docker compose -f "$COMPOSE_FILE" "$@"
+    docker compose -p faculty-portal -f "$COMPOSE_FILE" "$@"
 }
 
 # Log in only when a registry user is given and a token arrives on stdin.

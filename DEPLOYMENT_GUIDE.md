@@ -262,9 +262,9 @@ Optional extra safety: 🌐 **Settings → Environments → New environment → 
 ```
 cd ~/faculty-portal
 export IMAGE_TAG=$(cat current_tag)
-docker compose -f docker-compose.prod.yml ps          # status (should be "healthy")
-docker compose -f docker-compose.prod.yml logs -f      # live logs (Ctrl+C to stop)
-docker compose -f docker-compose.prod.yml restart      # restart (data resets to the samples)
+docker compose -p faculty-portal -f docker-compose.prod.yml ps          # status (should be "healthy")
+docker compose -p faculty-portal -f docker-compose.prod.yml logs -f      # live logs (Ctrl+C to stop)
+docker compose -p faculty-portal -f docker-compose.prod.yml restart      # restart (data resets to the samples)
 curl -s http://localhost/api/health                    # health from the server itself
 ```
 
