@@ -16,11 +16,11 @@ Legend: ✅ done and verified · 🟡 implemented, not yet verified · ⏳ pendi
 | 8. Documentation | ✅ | README, DEPLOYMENT_GUIDE, TESTING_REPORT, SUBMISSION_DETAILS, PROJECT_PLAN, PROGRESS |
 | 9. Timezone fix (Asia/Kolkata default) | ✅ | Backend is the single source of "today"; 9 new tests |
 | 10. GitHub Actions workflow | ✅ created and linted | `.github/workflows/ci-cd.yml`: ci → publish → deploy (gated) |
-| 11. GitHub push | ✅ | 5 commits pushed to `main` (5c4d3b5..5d27a7c), normal push, no force |
-| 12. CI run on GitHub + GHCR publishing | ✅ | Workflow badge "passing" for 5d27a7c; both images in GHCR with SHA + latest tags |
+| 11. GitHub push | ✅ | Commits pushed to `main` (commit IDs changed on 2026-12-04, see the log) |
+| 12. CI run on GitHub + GHCR publishing | ✅ | Workflow "passing"; both images in GHCR with SHA + latest tags |
 | 13. GHCR package visibility → public | ✅ | Both images pull anonymously; please also confirm in the package settings (DEPLOYMENT_GUIDE §4) |
-| 14. EC2 deployment approach (SSM vs SSH) | ⛔ | User decision; port 22 not opened without approval |
-| 15. AWS EC2 deployment | ⛔ | Waiting for EC2 details and approval; deploy job gated by `DEPLOY_ENABLED` |
+| 14. EC2 deployment approach (SSM vs SSH) | ✅ | Approach E approved: key-only SSH, dedicated `deploy` user and key, port 22 open to 0.0.0.0/0 |
+| 15. AWS EC2 deployment | ✅ | Automated deploy of `a140872` succeeded; live at http://3.27.254.148/; external smoke test 11/11 |
 
 ## Decisions
 
@@ -30,6 +30,7 @@ Legend: ✅ done and verified · 🟡 implemented, not yet verified · ⏳ pendi
 - 2026-12-04: Single Gunicorn worker with threads + lock for in-memory data consistency.
 - 2026-12-04: Application timezone configurable via `APP_TIMEZONE`, default Asia/Kolkata.
 - 2026-12-04: Image names `ghcr.io/jeslinjoyds/faculty-course-portal-frontend` / `-backend`; tags = full commit SHA + `latest`.
+- 2026-12-04: SSH approach E approved: port 22 open to 0.0.0.0/0, key-only, dedicated `deploy` user (docker group, no sudo, no password).
 - 2026-12-04: Deployment principles approved: dedicated deploy key, key-only SSH, GitHub Secrets, strict host verification, no public port 5000, no PAT. **Port 22 must not be opened to the internet without explicit approval.**
 
 ## Log
@@ -54,3 +55,8 @@ Legend: ✅ done and verified · 🟡 implemented, not yet verified · ⏳ pendi
 2. Decide the EC2 deployment approach (DEPLOYMENT_GUIDE §5) and provide the EC2 OS and access details.
 3. Prepare EC2 (Docker, deploy user, key, security group), add the 4 secrets, set `DEPLOY_ENABLED=true` after approval.
 4. First deployment, external verification, then fill in SUBMISSION_DETAILS.md.
+- **2026-12-04: EC2 preparation:** Ubuntu instance with Docker and Compose already installed; the old manual stack was stopped; `deploy` user created with the dedicated deploy key; host key pinned in the `EC2_KNOWN_HOSTS` secret; secrets and the `DEPLOY_ENABLED=true` variable set in GitHub.
+- **2026-12-04: Fixed Compose project name** (`-p faculty-portal`) in `deploy.sh` and the workflow, so every deployment updates the same containers.
+- **2026-12-04: Commit history edited:** only the commit messages of seven commits were changed. The file contents are identical (same Git tree), but those commits have new IDs: `9f565f7→264cce4`, `72b702f→38753c2`, `c0f515f→e10ed5f`, `9a25a02→3de48b8`, `5d27a7c→0757ca0`, `3979de8→0a85cfa`, `40cd20f→a140872`. Images published under the old IDs remain in GHCR but are no longer used.
+- **2026-12-04: First automated deploy failed** at the SSH copy step: the security group allowed port 22 only from the developer's IP, so GitHub runners could not connect. The rule was changed to 0.0.0.0/0 (approach E), the failed job was re-run and the deploy succeeded.
+- **2026-12-04: EC2 verified from outside:** `/api/health` healthy with commit `a140872`; smoke test (read-only) 11/11; frontend HTTP 200; port 5000 not reachable. Values recorded in SUBMISSION_DETAILS.md.

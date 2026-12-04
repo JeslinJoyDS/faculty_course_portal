@@ -204,13 +204,25 @@ Not run locally: `scripts/deploy.sh` against a real server (it pulls from GHCR; 
 
 Limitation of this check: the GitHub REST API was rate-limited for this network's public IP, so per-job logs were not read from here. They can be viewed on the Actions page.
 
-## Pending (not yet tested — needs later phases)
+## 12. AWS EC2 deployment verification
 
-| Test | Phase | Status |
+| Test | How | Actual result |
 |---|---|---|
-| Deploy job on GitHub Actions | EC2 | ⏳ Pending |
-| `docker-compose.prod.yml` pulling GHCR images on EC2 | EC2 | ⏳ Pending (file validated and rehearsed with local images) |
-| EC2 deployment and public URL access | EC2 | ⏳ Pending |
-| Smoke test against the EC2 public IP | EC2 | ⏳ Pending |
-| Optional two-server local dev mode (`python app.py` + `python -m http.server 8080`) | — | ⚠️ Not re-tested in this phase (Docker mode is the supported way) |
-| Manual test in browsers other than Chrome (Edge, Firefox) | — | ⏳ Recommended manual check |
+| Deploy job, first attempt | GitHub Actions (commit `a140872`) | ❌ Failed at "Copy … to EC2". Cause: security group allowed SSH only from the developer's IP. The SSH server log showed no connection from GitHub runners. |
+| Fix and re-run | Port 22 rule changed to 0.0.0.0/0 (key-only SSH); failed job re-run | ✅ Deploy succeeded; workflow badge **passing** |
+| SSH as `deploy` user | Local `ssh` with dedicated key, `StrictHostKeyChecking yes` | ✅ Login works; key-only |
+| Live health | `curl http://3.27.254.148/api/health` | ✅ `healthy`, version 1.1.0, env `production`, commit `a140872e60af…`, timezone Asia/Kolkata |
+| External smoke test | `smoke_test.py http://3.27.254.148 --expect-commit a140872… --read-only` | ✅ **11/11 passed** |
+| Frontend | `GET http://3.27.254.148/` | ✅ HTTP 200 |
+| Backend port not exposed | `curl http://3.27.254.148:5000/api/health` | ✅ Connection fails (port 5000 not public) |
+| GHCR images for the deployed commit | `docker buildx imagetools inspect` (SHA tag vs `latest`) | ✅ Same digest: backend `sha256:eb76b229…`, frontend `sha256:512e12c7…` |
+
+Note: on 2026-12-04 the commit messages were edited, which changed the commit IDs (the code is identical). Section 11 refers to the old ID `5d27a7c`, which is now `0757ca0`.
+
+## Pending / recommended manual checks
+
+| Test | Status |
+|---|---|
+| Optional two-server local dev mode (`python app.py` + `python -m http.server 8080`) | ⚠️ Not re-tested (Docker mode is the supported way) |
+| Manual test in browsers other than Chrome (Edge, Firefox) | ⏳ Recommended manual check |
+| Manual walk-through of the live site in a browser (add/edit/delete) | ⏳ Recommended before submission (the automated test against EC2 was read-only on purpose) |

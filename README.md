@@ -52,7 +52,7 @@ The project demonstrates an end-to-end DevOps workflow: application development,
 | Source control | Git, GitHub |
 | CI/CD | GitHub Actions (`.github/workflows/ci-cd.yml`) |
 | Registry | GitHub Container Registry (GHCR) |
-| Cloud | AWS EC2 *(deployment pending)* |
+| Cloud | AWS EC2 (live at http://3.27.254.148/) |
 
 ## Application Architecture
 
