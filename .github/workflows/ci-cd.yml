@@ -1,0 +1,271 @@
+# Faculty Course Management Portal - CI/CD pipeline
+#
+#   1. ci       Test the backend, build both images, run them together and
+#               smoke-test them through Nginx. (every push and pull request)
+#   2. publish  Push the exact images that passed CI to GHCR.
+#               (push to main / manual run on main only)
+#   3. deploy   Deploy those images to AWS EC2 over SSH and verify them.
+#               GATED: runs only when the repository variable
+#               DEPLOY_ENABLED is set to "true" (see DEPLOYMENT_GUIDE.md).
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default; jobs that need more ask for it explicitly.
+permissions:
+  contents: read
+
+# Never run two pipelines for the same branch at the same time.
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  GHCR_OWNER: jeslinjoyds
+  BACKEND_IMAGE: ghcr.io/jeslinjoyds/faculty-course-portal-backend
+  FRONTEND_IMAGE: ghcr.io/jeslinjoyds/faculty-course-portal-frontend
+  # Immutable tag: the full Git commit SHA of this run.
+  IMAGE_TAG: ${{ github.sha }}
+  APP_VERSION: "1.1.0"
+
+jobs:
+
+  # ------------------------------------------------------------------
+  # 1. Continuous Integration
+  # ------------------------------------------------------------------
+  ci:
+    name: CI - test, build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+
+      - name: Run automated backend tests
+        working-directory: backend
+        run: python -m pytest -v
+
+      - name: Validate Docker Compose files
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.prod.yml config --quiet
+          echo "Both Compose files are valid."
+
+      - name: Build backend image
+        run: |
+          docker build ./backend \
+            --build-arg APP_VERSION="$APP_VERSION" \
+            --build-arg GIT_SHA="$IMAGE_TAG" \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            --label org.opencontainers.image.revision="$IMAGE_TAG" \
+            --label org.opencontainers.image.description="Faculty Course Management Portal - Flask backend" \
+            --tag "$BACKEND_IMAGE:$IMAGE_TAG"
+
+      - name: Build frontend image
+        run: |
+          docker build ./frontend \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            --label org.opencontainers.image.revision="$IMAGE_TAG" \
+            --label org.opencontainers.image.description="Faculty Course Management Portal - Nginx frontend" \
+            --tag "$FRONTEND_IMAGE:$IMAGE_TAG"
+
+      - name: Start both containers with the production Compose file
+        # Uses the images built above (--pull never), exactly as EC2 will run them.
+        run: docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 120 --pull never
+
+      - name: Smoke test through Nginx (frontend + /api proxy + CRUD)
+        run: python scripts/smoke_test.py http://127.0.0.1 --expect-commit "$IMAGE_TAG"
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --no-color
+
+      - name: Stop containers
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down
+
+      - name: Save tested images for publishing
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker save "$BACKEND_IMAGE:$IMAGE_TAG" "$FRONTEND_IMAGE:$IMAGE_TAG" | gzip > images.tar.gz
+
+      - name: Upload tested images
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-images
+          path: images.tar.gz
+          retention-days: 1
+
+  # ------------------------------------------------------------------
+  # 2. Container Registry Publishing (GHCR)
+  # ------------------------------------------------------------------
+  publish:
+    name: Publish images to GHCR
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write     # needed to push to ghcr.io with GITHUB_TOKEN
+
+    steps:
+      - name: Download tested images
+        uses: actions/download-artifact@v8
+        with:
+          name: docker-images
+
+      - name: Load images
+        run: gunzip -c images.tar.gz | docker load
+
+      - name: Log in to GHCR with the built-in GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GH_TOKEN" | docker login "$REGISTRY" -u "$GH_ACTOR" --password-stdin
+
+      - name: Push commit-SHA and latest tags
+        run: |
+          for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
+            docker tag "$image:$IMAGE_TAG" "$image:latest"
+            docker push "$image:$IMAGE_TAG"
+            docker push "$image:latest"
+          done
+
+      - name: Verify both images exist in GHCR
+        run: |
+          {
+            echo "### Images published to GHCR"
+            echo ""
+            echo "| Image | Tag | Digest |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
+            # Queries the registry (not the local cache); fails if the tag is missing.
+            digest=$(docker buildx imagetools inspect "$image:$IMAGE_TAG" --format '{{json .Manifest.Digest}}' | tr -d '"')
+            latest=$(docker buildx imagetools inspect "$image:latest" --format '{{json .Manifest.Digest}}' | tr -d '"')
+            if [ -z "$digest" ] || [ "$digest" != "$latest" ]; then
+              echo "Verification failed for $image (sha: '$digest', latest: '$latest')" >&2
+              exit 1
+            fi
+            echo "Verified $image:$IMAGE_TAG -> $digest"
+            echo "| \`$image\` | \`$IMAGE_TAG\` (+ \`latest\`) | \`$digest\` |" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout "$REGISTRY"
+
+  # ------------------------------------------------------------------
+  # 3. Continuous Deployment (AWS EC2) - GATED
+  # ------------------------------------------------------------------
+  deploy:
+    name: Deploy to AWS EC2
+    needs: publish
+    # Runs only on main AND after the repository variable DEPLOY_ENABLED is
+    # set to "true" (Settings > Secrets and variables > Actions > Variables).
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request' &&
+      vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The "production" environment can require a manual approval before this
+    # job starts (Settings > Environments > production > Required reviewers).
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read      # lets EC2 pull the images with this run's token
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Check that deployment secrets are configured
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for name in EC2_HOST EC2_USER EC2_SSH_KEY EC2_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then echo "Missing secret: $name" >&2; missing=1; fi
+          done
+          exit $missing
+
+      - name: Configure SSH (dedicated key + strict host verification)
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$EC2_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host ec2
+            HostName $EC2_HOST
+            User $EC2_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            BatchMode yes
+            ConnectTimeout 15
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Copy production Compose file and deploy script to EC2
+        run: |
+          ssh ec2 'mkdir -p ~/faculty-portal'
+          scp docker-compose.prod.yml scripts/deploy.sh ec2:~/faculty-portal/
+
+      - name: Pull the new images and restart the containers on EC2
+        # The run's GITHUB_TOKEN is sent on stdin (not on the command line);
+        # deploy.sh logs in, pulls, starts, waits for "healthy", then logs out.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: |
+          # IMAGE_TAG and GH_ACTOR are expanded here on purpose (not secrets).
+          # shellcheck disable=SC2029
+          printf '%s' "$GH_TOKEN" | \
+            ssh ec2 "bash ~/faculty-portal/deploy.sh '$IMAGE_TAG' '$GH_ACTOR'"
+
+      - name: Verify the deployed application from outside
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: python3 scripts/smoke_test.py "http://$EC2_HOST" --expect-commit "$IMAGE_TAG" --read-only --wait 20
+
+      - name: Show container status on failure
+        if: failure()
+        run: ssh ec2 'docker compose -f ~/faculty-portal/docker-compose.prod.yml ps; docker compose -f ~/faculty-portal/docker-compose.prod.yml logs --no-color --tail 100' || true
+
+      - name: Remove SSH key from the runner
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
