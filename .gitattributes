@@ -1,0 +1,2 @@
+# Shell scripts must keep Linux (LF) line endings to run on EC2 / GitHub runners.
+*.sh text eol=lf

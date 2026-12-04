@@ -1,0 +1,53 @@
+# Production (AWS EC2): runs the images that GitHub Actions pushed to GHCR.
+# Nothing is built on the server.
+#
+# Images:
+#   ghcr.io/jeslinjoyds/faculty-course-portal-backend:<commit-sha>
+#   ghcr.io/jeslinjoyds/faculty-course-portal-frontend:<commit-sha>
+#
+# The CI/CD pipeline copies this file to the EC2 instance and runs:
+#   IMAGE_TAG=<commit-sha> docker compose -f docker-compose.prod.yml pull
+#   IMAGE_TAG=<commit-sha> docker compose -f docker-compose.prod.yml up -d --wait
+#
+# Only port 80 (Nginx) is published. The backend is reachable only inside
+# the Docker network, through Nginx at /api/.
+
+services:
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:-jeslinjoyds}/faculty-course-portal-backend:${IMAGE_TAG:-latest}
+    container_name: faculty-backend
+    environment:
+      APP_ENV: production
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+    expose:
+      - "5000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - faculty-network
+
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-jeslinjoyds}/faculty-course-portal-frontend:${IMAGE_TAG:-latest}
+    container_name: faculty-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - faculty-network
+
+networks:
+  faculty-network:
+    driver: bridge

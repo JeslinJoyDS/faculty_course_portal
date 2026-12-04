@@ -1,76 +1,44 @@
+# Local development / testing: builds both images from source.
+#
+#   docker compose up -d --build
+#
+# Frontend: http://localhost:8081      (API via Nginx: http://localhost:8081/api/health)
+# Backend:  http://localhost:5000      (published on localhost only, for direct testing)
+#
+# Health checks are defined in each Dockerfile.
 
 services:
 
   backend:
-
     build:
       context: ./backend
       dockerfile: Dockerfile
-
-    image: faculty-portal-backend:1.0
-
+    image: faculty-course-portal-backend:local
     container_name: faculty-backend
-
     environment:
-      APP_ENV: production
-
+      APP_ENV: local-docker
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
     ports:
       - "127.0.0.1:5000:5000"
-
     restart: unless-stopped
-
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=3)"
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
     networks:
       - faculty-network
 
-
   frontend:
-
     build:
       context: ./frontend
       dockerfile: Dockerfile
-
-    image: faculty-portal-frontend:1.0
-
+    image: faculty-course-portal-frontend:local
     container_name: faculty-frontend
-
     ports:
       - "127.0.0.1:8081:80"
-
     depends_on:
       backend:
         condition: service_healthy
-
     restart: unless-stopped
-
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - -q
-        - -O
-        - /dev/null
-        - http://127.0.0.1/
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
     networks:
       - faculty-network
 
-
 networks:
-
   faculty-network:
     driver: bridge
